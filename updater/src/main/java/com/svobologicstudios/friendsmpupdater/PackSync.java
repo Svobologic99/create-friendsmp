@@ -96,6 +96,7 @@ public final class PackSync {
     private final Result result = new Result();
     private final List<String> errors = Collections.synchronizedList(new ArrayList<>());
     private State state;
+    private boolean skipServerMods;
 
     public PackSync(Path gameDir, Path configDir, Path ownJar) {
         this.gameDir = gameDir.toAbsolutePath().normalize();
@@ -118,6 +119,7 @@ public final class PackSync {
             FriendSmpUpdater.LOG.info("[FriendSMP Updater] Disabled in config");
             return result;
         }
+        skipServerMods = Boolean.parseBoolean(cfg.getProperty("skip-server-mods", "false"));
         state = loadState();
 
         // Leftovers from last time (if the helper could not finish them).
@@ -267,7 +269,7 @@ public final class PackSync {
         String side = meta.getOrElse("side", "both");
         String modrinthId = meta.get("update.modrinth.mod-id");
         if (modrinthId != null) packProjects.add(modrinthId);
-        if (side.equalsIgnoreCase("server")) return;
+        if (side.equalsIgnoreCase("server") && skipServerMods) return;
 
         String filename = meta.get("filename");
         String url = meta.get("download.url");

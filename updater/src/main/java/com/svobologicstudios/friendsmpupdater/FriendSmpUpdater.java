@@ -1,66 +1,52 @@
 package com.svobologicstudios.friendsmpupdater;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.client.gui.screens.TitleScreen;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.slf4j.Logger;
 
-import java.nio.file.Path;
-
-@Mod(value = FriendSmpUpdater.MODID, dist = Dist.CLIENT)
+/**
+ * On the client: keeps the modpack up to date (see ClientSetup).
+ * On both sides: registers a required network channel, so a server with this mod
+ * refuses players who don't have it.
+ */
+@Mod(FriendSmpUpdater.MODID)
 public final class FriendSmpUpdater {
     public static final String MODID = "friendsmpupdater";
     public static final Logger LOG = LogUtils.getLogger();
 
-    private static PackSync.Result result;
-    private static boolean screenShown;
+    /** Bump only if client and server must be updated together. */
+    static final String NETWORK_VERSION = "1";
 
     public FriendSmpUpdater(IEventBus modBus, ModContainer container) {
-        Path ownJar = null;
-        try {
-            ownJar = container.getModInfo().getOwningFile().getFile().getFilePath();
-        } catch (Throwable t) {
-            LOG.warn("[FriendSMP Updater] Could not find own jar", t);
+        modBus.addListener(FriendSmpUpdater::registerPayloads);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ClientSetup.init(container);
         }
-
-        long start = System.currentTimeMillis();
-        try {
-            PackSync sync = new PackSync(FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get(), ownJar);
-            result = sync.run();
-        } catch (Throwable t) {
-            LOG.error("[FriendSMP Updater] Update failed", t);
-            result = new PackSync.Result();
-            result.error = String.valueOf(t.getMessage());
-        }
-        LOG.info("[FriendSMP Updater] Finished in {} ms: {}", System.currentTimeMillis() - start, result.summary());
-
-        NeoForge.EVENT_BUS.addListener(FriendSmpUpdater::onScreenOpening);
     }
 
-    private static void onScreenOpening(ScreenEvent.Opening event) {
-        if (screenShown || result == null) return;
-        if (event.getNewScreen() instanceof TitleScreen title) {
-            screenShown = true;
-            try {
-                ClientExtras.addServer();
-            } catch (Throwable t) {
-                LOG.warn("[FriendSMP Updater] Could not add the server to the server list", t);
-            }
-            if (result.needsRestart()) {
-                event.setNewScreen(new RestartScreen(result, title));
-            } else {
-                try {
-                    ClientExtras.enableResourcePacks(result.resourcePacks);
-                } catch (Throwable t) {
-                    LOG.warn("[FriendSMP Updater] Could not enable resource packs", t);
-                }
-            }
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        // Not optional: NeoForge disconnects anyone whose game lacks this channel.
+        event.registrar(NETWORK_VERSION).playToClient(Presence.TYPE, Presence.CODEC, (payload, context) -> {});
+    }
+
+    /** Empty packet that is never sent; it only exists so the channel is required. */
+    public record Presence() implements CustomPacketPayload {
+        public static final Type<Presence> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(MODID, "presence"));
+        public static final StreamCodec<ByteBuf, Presence> CODEC = StreamCodec.unit(new Presence());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
         }
     }
 }
