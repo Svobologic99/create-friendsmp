@@ -74,6 +74,8 @@ public final class PackSync {
     /** What we remember between launches. */
     static final class State {
         Set<String> managed = new HashSet<>();
+        /** True once the one-time clean install (removing all non-pack mods) has run. */
+        boolean cleanInstallDone;
         Map<String, Rec> hashes = new HashMap<>();
     }
 
@@ -339,7 +341,24 @@ public final class PackSync {
             }
         }
 
-        // 2) Jars in mods/ we never installed: old copies of pack mods (other version) or old updater jars.
+        // 2) One-time clean install: on the very first run, every jar in mods/ that is not part of the
+        //    pack is removed. Worlds, settings, configs, resource packs and shaders are never touched.
+        Path modsDirClean = gameDir.resolve("mods");
+        if (!state.cleanInstallDone && Files.isDirectory(modsDirClean)) {
+            try (DirectoryStream<Path> ds = Files.newDirectoryStream(modsDirClean, "*.jar")) {
+                for (Path p : ds) {
+                    String rel = "mods/" + p.getFileName();
+                    if (targets.containsKey(rel)) continue;
+                    FriendSmpUpdater.LOG.info("[FriendSMP Updater] Clean install: removing {}", p.getFileName());
+                    remove(p, pending);
+                }
+                state.cleanInstallDone = true;
+            } catch (IOException e) {
+                errors.add("mods folder: " + e.getMessage());
+            }
+        }
+
+        // 3) Jars in mods/ we never installed: old copies of pack mods (other version) or old updater jars.
         Path modsDir = gameDir.resolve("mods");
         if (!Files.isDirectory(modsDir)) return;
         boolean packHasUpdater = targets.keySet().stream().anyMatch(r -> r.startsWith("mods/") && isUpdaterName(r.substring(5)));

@@ -49,7 +49,8 @@ def add(slug_or_id):
     params = urllib.parse.urlencode({"loaders": json.dumps([LOADER]), "game_versions": json.dumps([MC])})
     versions = api(f"project/{project['id']}/version?{params}")
     if not versions:
-        sys.exit(f"{project['title']}: no {LOADER} {MC} version on Modrinth")
+        print(f"WARNING {project['title']}: no {LOADER} {MC} version on Modrinth, skipped")
+        return
     versions.sort(key=lambda v: ({"release": 2, "beta": 1}.get(v["version_type"], 0), v["date_published"]), reverse=True)
     v = versions[0]
     f = next((x for x in v["files"] if x.get("primary")), v["files"][0])
