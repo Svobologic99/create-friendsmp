@@ -9,6 +9,8 @@ on:
       - '!updater/add_resourcepacks.py'
       - '!updater/mods-to-add.txt'
       - '!updater/add_mods.py'
+      - '!updater/server-mods.txt'
+      - '!updater/sync_from_server.py'
       - '.github/workflows/build-updater.yml'
   workflow_dispatch:
 

@@ -8,6 +8,8 @@ on:
       - 'updater/add_resourcepacks.py'
       - 'updater/mods-to-add.txt'
       - 'updater/add_mods.py'
+      - 'updater/server-mods.txt'
+      - 'updater/sync_from_server.py'
       - '.github/workflows/resourcepacks.yml'
 
 permissions:
@@ -30,6 +32,7 @@ jobs:
           git pull --rebase origin main
           python3 updater/add_resourcepacks.py . 2>&1 | tee rp.log
           python3 updater/add_mods.py . 2>&1 | tee -a rp.log
+          if [ -f updater/server-mods.txt ]; then python3 updater/sync_from_server.py . 2>&1 | tee -a rp.log; fi
           git add -A resourcepacks mods index.toml pack.toml
           git commit -m "Sync resource packs and new mods" || echo "nothing changed"
           git push
