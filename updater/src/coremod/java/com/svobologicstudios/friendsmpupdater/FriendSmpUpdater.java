@@ -2,7 +2,11 @@ package com.svobologicstudios.friendsmpupdater;
 
 import com.mojang.logging.LogUtils;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -28,14 +32,26 @@ public final class FriendSmpUpdater {
 
     public FriendSmpUpdater(IEventBus modBus, ModContainer container) {
         modBus.addListener(FriendSmpUpdater::registerPayloads);
+        NeoForge.EVENT_BUS.addListener(FriendSmpUpdater::onPlayerLogin);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientSetup.init();
         }
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        // Not optional: NeoForge disconnects anyone whose game lacks this channel.
-        event.registrar(NETWORK_VERSION).playToClient(Presence.TYPE, Presence.CODEC, (payload, context) -> {});
+        // Optional, so a player with CreateFriendSMP can still join a server without it.
+        // The server itself kicks players who don't have it (see onPlayerLogin).
+        event.registrar(NETWORK_VERSION).optional().playToClient(Presence.TYPE, Presence.CODEC, (payload, context) -> {});
+    }
+
+    private static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!player.server.isDedicatedServer()) return;
+        if (player.connection.hasChannel(Presence.TYPE)) return;
+        LOG.info("[CreateFriendSMP] {} joined without CreateFriendSMP, kicking", player.getGameProfile().getName());
+        player.connection.disconnect(Component.literal("You need the CreateFriendSMP mod to play here.\n\n"
+                + "Download it here and put it in your mods folder:\n"
+                + "github.com/Svobologic99/create-friendsmp/tree/main/mods"));
     }
 
     /** Empty packet that is never sent; it only exists so the channel is required. */
