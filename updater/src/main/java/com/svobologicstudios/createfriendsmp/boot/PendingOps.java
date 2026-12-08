@@ -1,4 +1,4 @@
-package com.svobologicstudios.friendsmpupdater;
+package com.svobologicstudios.createfriendsmp.boot;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

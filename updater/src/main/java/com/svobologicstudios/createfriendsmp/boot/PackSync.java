@@ -1,14 +1,11 @@
-package com.svobologicstudios.friendsmpupdater;
+package com.svobologicstudios.createfriendsmp.boot;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.toml.TomlParser;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.neoforged.fml.loading.progress.ProgressMeter;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,7 +25,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,117 +37,94 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** Makes the game folder match a packwiz pack (pack.toml + index.toml + *.pw.toml). */
+/**
+ * Makes the game folder match the packwiz pack on GitHub. Runs before any mod is loaded.
+ * Pack mods are stored in .createfriendsmp/mods (not in mods/); only the CreateFriendSMP jar itself
+ * lives in mods/. Worlds, settings, configs etc. are never touched.
+ */
 public final class PackSync {
     public static final String DEFAULT_PACK_URL =
             "https://raw.githubusercontent.com/Svobologic99/create-friendsmp/main/pack.toml";
-    /** File names the updater jar has had (current first). */
+    public static final String STORE = ".createfriendsmp";
     private static final String[] UPDATER_PREFIXES = {"createfriendsmp-", "friendsmp-updater"};
     private static final String USER_AGENT =
-            "SvobologicStudios/friendsmp-updater (github.com/Svobologic99/create-friendsmp)";
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+            "SvobologicStudios/CreateFriendSMP (github.com/Svobologic99/create-friendsmp)";
+    static final Logger LOG = LoggerFactory.getLogger("CreateFriendSMP");
 
-    public static final class Result {
-        public int added, updated, removed;
-        public boolean pendingOps;
-        public String error;
-        /** Resource pack file names (in resourcepacks/) that belong to the pack. */
-        public List<String> resourcePacks = new ArrayList<>();
+    private record Target(String store, URI url, String algo, String hash, boolean preserve) {}
 
-        public boolean needsRestart() {
-            return added + updated + removed > 0 || pendingOps;
-        }
-
-        public String summary() {
-            return added + " added, " + updated + " updated, " + removed + " removed"
-                    + (pendingOps ? ", some changes finish after Minecraft closes" : "")
-                    + (error != null ? ", error: " + error : "");
-        }
+    private static final class Rec {
+        String algo, hash;
+        long size, mtime;
     }
-
-    /** What we remember between launches. */
-    static final class State {
-        Set<String> managed = new HashSet<>();
-        /** True once the one-time clean install (removing all non-pack mods) has run. */
-        boolean cleanInstallDone;
-        Map<String, Rec> hashes = new HashMap<>();
-    }
-
-    static final class Rec {
-        String algo;
-        String hash;
-        long size;
-        long mtime;
-    }
-
-    private record Target(String rel, URI url, String algo, String hash, boolean preserve) {}
 
     private final Path gameDir;
+    private final boolean server;
     private final Path dataDir;
     private final Path cacheDir;
     private final Path tmpDir;
     private final Path pendingFile;
-    private final Path ownJar;
     private final HttpClient http;
-    private final Result result = new Result();
     private final List<String> errors = Collections.synchronizedList(new ArrayList<>());
-    private State state;
-    private boolean skipServerMods;
+    private final Set<String> managed = ConcurrentHashMap.newKeySet();
+    private final Map<String, Rec> hashes = new ConcurrentHashMap<>();
+    private boolean cleanDone;
 
-    public PackSync(Path gameDir, Path configDir, Path ownJar) {
+    public PackSync(Path gameDir, boolean server) {
         this.gameDir = gameDir.toAbsolutePath().normalize();
-        this.dataDir = configDir.resolve("friendsmp-updater");
+        this.server = server;
+        this.dataDir = this.gameDir.resolve(STORE);
         this.cacheDir = dataDir.resolve("cache");
         this.tmpDir = dataDir.resolve("tmp");
         this.pendingFile = dataDir.resolve("pending.txt");
-        this.ownJar = ownJar;
         this.http = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(15))
                 .build();
     }
 
-    public Result run() throws Exception {
+    public Path modsStore() {
+        return dataDir.resolve("mods");
+    }
+
+    public void run() throws Exception {
         Files.createDirectories(cacheDir);
         Files.createDirectories(tmpDir);
+        Files.createDirectories(modsStore());
         Properties cfg = loadConfig();
         if (!Boolean.parseBoolean(cfg.getProperty("enabled", "true"))) {
-            FriendSmpUpdater.LOG.info("[FriendSMP Updater] Disabled in config");
-            return result;
+            LOG.info("[CreateFriendSMP] Updating is disabled in the config");
+            return;
         }
-        skipServerMods = Boolean.parseBoolean(cfg.getProperty("skip-server-mods", "false"));
-        state = loadState();
-
-        // Leftovers from last time (if the helper could not finish them).
+        loadState();
         List<String> pending = PendingOps.runAll(PendingOps.read(pendingFile));
 
-        Progress progress = Progress.start("FriendSMP: checking modpack", 3);
+        Progress progress = Progress.start("CreateFriendSMP: checking modpack", 2);
         try {
             URI packUri = new URI(cfg.getProperty("pack-url", DEFAULT_PACK_URL).trim());
-            UnmodifiableConfig pack = parse(new String(getBytes(packUri, 30), StandardCharsets.UTF_8));
+            UnmodifiableConfig pack = parse(new String(getBytes(packUri), StandardCharsets.UTF_8));
             progress.step();
 
             String indexPath = pack.get("index.file");
-            String indexFmt = pack.getOrElse("index.hash-format", "sha256");
-            String indexHash = pack.get("index.hash");
             URI indexUri = packUri.resolve(encodePath(indexPath));
-            byte[] indexBytes = getBytes(indexUri, 30);
-            if (!checkHash(indexBytes, indexFmt, indexHash)) throw new IOException("index.toml hash mismatch");
+            byte[] indexBytes = getBytes(indexUri);
+            if (!checkHash(indexBytes, pack.getOrElse("index.hash-format", "sha256"), pack.get("index.hash"))) {
+                throw new IOException("index.toml hash mismatch");
+            }
             UnmodifiableConfig index = parse(new String(indexBytes, StandardCharsets.UTF_8));
             String defaultFmt = index.getOrElse("hash-format", "sha256");
             List<UnmodifiableConfig> files = index.getOrElse("files", List.of());
-            progress.step();
-
-            // Index paths are relative to the folder that holds index.toml; that folder is the game folder.
             String indexDir = indexPath.contains("/") ? indexPath.substring(0, indexPath.lastIndexOf('/') + 1) : "";
+            progress.step();
 
             Map<String, Target> targets = new ConcurrentHashMap<>();
             Set<String> packProjects = ConcurrentHashMap.newKeySet();
             ExecutorService pool = Executors.newFixedThreadPool(8);
             try {
-                Progress meta = Progress.start("FriendSMP: reading mod list", files.size());
+                Progress meta = Progress.start("CreateFriendSMP: reading mod list", files.size());
                 List<Future<?>> jobs = new ArrayList<>();
                 for (UnmodifiableConfig f : files) {
                     jobs.add(pool.submit(() -> {
@@ -166,33 +139,27 @@ public final class PackSync {
                 waitAll(jobs);
                 meta.done();
                 if (!errors.isEmpty()) {
-                    // Never delete anything if we could not read the whole pack.
-                    throw new IOException("Could not read the mod list (" + errors.size() + " files), e.g. " + errors.get(0));
+                    throw new IOException("Could not read the mod list, e.g. " + errors.get(0));
                 }
 
-                // Find what needs downloading.
-                Progress check = Progress.start("FriendSMP: checking files", targets.size());
+                Progress check = Progress.start("CreateFriendSMP: checking files", targets.size());
                 List<Target> toGet = Collections.synchronizedList(new ArrayList<>());
                 jobs.clear();
                 for (Target t : targets.values()) {
                     jobs.add(pool.submit(() -> {
                         try {
-                            Path local = resolveSafe(t.rel());
-                            if (Files.exists(local)) {
-                                if (t.preserve() || matches(t.rel(), local, t.algo(), t.hash())) {
-                                    if (!t.preserve()) {
-                                        synchronized (state) {
-                                            state.managed.add(t.rel());
-                                        }
-                                    }
-                                } else {
-                                    toGet.add(t);
-                                }
+                            Path local = resolveSafe(t.store());
+                            if (!Files.exists(local)) {
+                                toGet.add(t);
+                            } else if (t.preserve()) {
+                                // keep the player's version
+                            } else if (matches(t.store(), local, t.algo(), t.hash())) {
+                                managed.add(t.store());
                             } else {
                                 toGet.add(t);
                             }
                         } catch (Exception e) {
-                            errors.add(t.rel() + ": " + e.getMessage());
+                            errors.add(t.store() + ": " + e.getMessage());
                         }
                         check.step();
                     }));
@@ -200,17 +167,16 @@ public final class PackSync {
                 waitAll(jobs);
                 check.done();
 
-                // Download.
                 if (!toGet.isEmpty()) {
-                    Progress dl = Progress.start("FriendSMP: downloading " + toGet.size() + " files", toGet.size());
+                    Progress dl = Progress.start("CreateFriendSMP: downloading " + toGet.size() + " files", toGet.size());
                     jobs.clear();
                     for (Target t : toGet) {
                         jobs.add(pool.submit(() -> {
                             try {
                                 install(t, pending);
                             } catch (Exception e) {
-                                errors.add(t.rel() + ": " + e.getMessage());
-                                FriendSmpUpdater.LOG.warn("[FriendSMP Updater] Download failed for {}", t.rel(), e);
+                                errors.add(t.store() + ": " + e.getMessage());
+                                LOG.warn("[CreateFriendSMP] Download failed for {}", t.store(), e);
                             }
                             dl.step();
                         }));
@@ -219,66 +185,69 @@ public final class PackSync {
                     dl.done();
                 }
 
-                // Remove what is no longer in the pack (only if everything new arrived).
-                if (errors.isEmpty()) removeOld(targets, packProjects, pending);
+                if (errors.isEmpty()) {
+                    removeOld(targets, packProjects, pending);
+                }
             } finally {
                 pool.shutdownNow();
             }
         } finally {
             progress.done();
-            if (state != null) {
-                synchronized (state) {
-                    for (String rel : state.managed) {
-                        if (rel.startsWith("resourcepacks/") && rel.indexOf('/', 14) < 0
-                                && Files.exists(gameDir.resolve(rel))) {
-                            result.resourcePacks.add(rel.substring(14));
-                        }
-                    }
+            for (String rel : managed) {
+                if (rel.startsWith("resourcepacks/") && rel.indexOf('/', 14) < 0 && Files.exists(gameDir.resolve(rel))) {
+                    BootStatus.resourcePacks.add(rel.substring(14));
                 }
             }
             saveState();
             PendingOps.write(pendingFile, pending);
             if (!pending.isEmpty()) {
-                result.pendingOps = true;
+                BootStatus.restartNeeded = true;
                 scheduleHelper();
             }
             cleanTmp();
+            if (!errors.isEmpty()) {
+                BootStatus.error = errors.size() + " file(s) failed, e.g. " + errors.get(0);
+            }
         }
-        if (!errors.isEmpty()) {
-            result.error = errors.size() + " file(s) failed, e.g. " + errors.get(0);
-        }
-        return result;
     }
 
-    // ---------------------------------------------------------------- pack reading
+    // ------------------------------------------------------------------ pack reading
+
+    /** Pack mods go to .createfriendsmp/mods; the CreateFriendSMP jar itself stays in mods/. */
+    private static String storeFor(String rel) {
+        if (rel.startsWith("mods/") && !isUpdaterName(rel.substring(5))) return STORE + "/" + rel;
+        return rel;
+    }
 
     private void readEntry(UnmodifiableConfig f, URI indexUri, String indexDir, String defaultFmt,
                            Map<String, Target> targets, Set<String> packProjects) throws Exception {
-        String rel = indexDir + (String) f.get("file");
+        String file = f.get("file");
+        String rel = indexDir + file;
         String fmt = f.getOrElse("hash-format", defaultFmt);
         String hash = f.get("hash");
         boolean metafile = f.getOrElse("metafile", false);
         boolean preserve = f.getOrElse("preserve", false);
-        URI fileUri = indexUri.resolve(encodePath(f.get("file")));
+        URI fileUri = indexUri.resolve(encodePath(file));
 
         if (!metafile) {
-            targets.put(rel, new Target(rel, fileUri, fmt, hash, preserve));
+            String store = storeFor(rel);
+            targets.put(store, new Target(store, fileUri, fmt, hash, preserve));
             return;
         }
-
         byte[] bytes = cachedMetafile(fileUri, fmt, hash);
         UnmodifiableConfig meta = parse(new String(bytes, StandardCharsets.UTF_8));
         String side = meta.getOrElse("side", "both");
         String modrinthId = meta.get("update.modrinth.mod-id");
         if (modrinthId != null) packProjects.add(modrinthId);
-        if (side.equalsIgnoreCase("server") && skipServerMods) return;
+        // The server never gets client-only mods (Sodium, Iris...). Players get everything.
+        if (server && side.equalsIgnoreCase("client")) return;
 
         String filename = meta.get("filename");
         String url = meta.get("download.url");
         if (filename == null || url == null) throw new IOException("metafile has no filename/url");
         String dir = rel.contains("/") ? rel.substring(0, rel.lastIndexOf('/') + 1) : "";
-        String target = dir + filename;
-        targets.put(target, new Target(target, URI.create(url.replace(" ", "%20")),
+        String store = storeFor(dir + filename);
+        targets.put(store, new Target(store, URI.create(url.replace(" ", "%20")),
                 meta.getOrElse("download.hash-format", "sha1"), meta.get("download.hash"), preserve));
     }
 
@@ -288,7 +257,7 @@ public final class PackSync {
             byte[] b = Files.readAllBytes(cached);
             if (checkHash(b, fmt, hash)) return b;
         }
-        byte[] b = getBytes(uri, 30);
+        byte[] b = getBytes(uri);
         if (!checkHash(b, fmt, hash)) throw new IOException("hash mismatch");
         Files.write(cached, b);
         return b;
@@ -298,10 +267,10 @@ public final class PackSync {
         return new TomlParser().parse(toml);
     }
 
-    // ---------------------------------------------------------------- installing
+    // ------------------------------------------------------------------ installing / removing
 
     private void install(Target t, List<String> pending) throws Exception {
-        Path local = resolveSafe(t.rel());
+        Path local = resolveSafe(t.store());
         Path tmp = tmpDir.resolve(UUID.randomUUID() + ".part");
         download(t.url(), tmp, t.algo(), t.hash());
         Files.createDirectories(local.getParent());
@@ -309,66 +278,67 @@ public final class PackSync {
         try {
             Files.move(tmp, local, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException locked) {
-            // File is in use (Windows). Finish it after Minecraft closes.
-            Path staged = dataDir.resolve("staged").resolve(UUID.randomUUID() + ".jar");
+            Path staged = dataDir.resolve("staged").resolve(UUID.randomUUID() + ".part");
             Files.createDirectories(staged.getParent());
             Files.move(tmp, staged, StandardCopyOption.REPLACE_EXISTING);
             synchronized (pending) {
                 pending.add("MOVE\t" + staged + "\t" + local);
             }
         }
-        synchronized (state) {
-            state.managed.add(t.rel());
-            state.hashes.remove(t.rel());
+        managed.add(t.store());
+        hashes.remove(t.store());
+        if (!t.store().startsWith(STORE + "/") && t.store().startsWith("mods/")) {
+            BootStatus.restartNeeded = true; // our own jar changed: new code runs next start
         }
-        synchronized (result) {
-            if (existed) result.updated++;
-            else result.added++;
+        synchronized (BootStatus.class) {
+            if (existed) BootStatus.updated++;
+            else BootStatus.added++;
         }
-        FriendSmpUpdater.LOG.info("[FriendSMP Updater] {} {}", existed ? "Updated" : "Added", t.rel());
+        LOG.info("[CreateFriendSMP] {} {}", existed ? "Updated" : "Added", t.store());
     }
 
     private void removeOld(Map<String, Target> targets, Set<String> packProjects, List<String> pending) {
         // 1) Files we installed earlier that are no longer in the pack.
-        for (String rel : new ArrayList<>(state.managed)) {
+        for (String rel : new ArrayList<>(managed)) {
             if (targets.containsKey(rel)) continue;
-            state.managed.remove(rel);
-            state.hashes.remove(rel);
+            managed.remove(rel);
+            hashes.remove(rel);
             try {
                 remove(resolveSafe(rel), pending);
-            } catch (Exception e) {
+            } catch (IOException e) {
                 errors.add(rel + ": " + e.getMessage());
             }
         }
 
-        // 2) One-time clean install: on the very first run, every jar in mods/ that is not part of the
-        //    pack is removed. Worlds, settings, configs, resource packs and shaders are never touched.
-        Path modsDirClean = gameDir.resolve("mods");
-        if (!state.cleanInstallDone && Files.isDirectory(modsDirClean)) {
-            try (DirectoryStream<Path> ds = Files.newDirectoryStream(modsDirClean, "*.jar")) {
-                for (Path p : ds) {
-                    String rel = "mods/" + p.getFileName();
-                    if (targets.containsKey(rel)) continue;
-                    FriendSmpUpdater.LOG.info("[FriendSMP Updater] Clean install: removing {}", p.getFileName());
-                    remove(p, pending);
-                }
-                state.cleanInstallDone = true;
-            } catch (IOException e) {
-                errors.add("mods folder: " + e.getMessage());
+        // 2) Anything in .createfriendsmp/mods that is not in the pack.
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(modsStore(), "*.jar")) {
+            for (Path p : ds) {
+                if (!targets.containsKey(STORE + "/mods/" + p.getFileName())) remove(p, pending);
             }
+        } catch (IOException e) {
+            errors.add("store: " + e.getMessage());
         }
 
-        // 3) Jars in mods/ we never installed: old copies of pack mods (other version) or old updater jars.
+        // 3) The normal mods/ folder.
         Path modsDir = gameDir.resolve("mods");
         if (!Files.isDirectory(modsDir)) return;
-        boolean packHasUpdater = targets.keySet().stream().anyMatch(r -> r.startsWith("mods/") && isUpdaterName(r.substring(5)));
+        boolean packHasUpdater = targets.keySet().stream()
+                .anyMatch(r -> r.startsWith("mods/") && isUpdaterName(r.substring(5)));
         Map<String, Path> unknown = new LinkedHashMap<>();
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(modsDir, "*.jar")) {
             for (Path p : ds) {
-                String rel = "mods/" + p.getFileName();
-                if (targets.containsKey(rel) || state.managed.contains(rel)) continue;
-                if (isUpdaterName(p.getFileName().toString()) || isOwnJar(p)) {
+                String name = p.getFileName().toString();
+                String rel = "mods/" + name;
+                if (targets.containsKey(rel)) continue;
+                if (isUpdaterName(name)) {
+                    // An older or renamed copy of CreateFriendSMP.
                     if (packHasUpdater) remove(p, pending);
+                    continue;
+                }
+                if (!server && !cleanDone) {
+                    // One-time clean install on a player's game: only CreateFriendSMP stays in mods/.
+                    LOG.info("[CreateFriendSMP] Clean install: removing mods/{}", name);
+                    remove(p, pending);
                     continue;
                 }
                 try {
@@ -376,17 +346,19 @@ public final class PackSync {
                 } catch (IOException ignored) {
                 }
             }
+            if (!server) cleanDone = true;
         } catch (IOException e) {
             errors.add("mods folder: " + e.getMessage());
             return;
         }
         if (unknown.isEmpty() || packProjects.isEmpty()) return;
 
-        // Ask Modrinth which projects these jars belong to.
+        // Remove other copies of pack mods (same Modrinth project) so nothing is loaded twice.
         try {
-            JsonObject body = new JsonObject();
-            body.add("hashes", GSON.toJsonTree(new ArrayList<>(unknown.keySet())));
-            body.addProperty("algorithm", "sha1");
+            StringBuilder body = new StringBuilder("{\"algorithm\":\"sha1\",\"hashes\":[");
+            int i = 0;
+            for (String h : unknown.keySet()) body.append(i++ == 0 ? "" : ",").append('"').append(h).append('"');
+            body.append("]}");
             HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.modrinth.com/v2/version_files"))
                     .header("User-Agent", USER_AGENT)
                     .header("Content-Type", "application/json")
@@ -395,32 +367,17 @@ public final class PackSync {
                     .build();
             HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() != 200) return;
-            JsonObject map = JsonParser.parseString(resp.body()).getAsJsonObject();
-            for (Map.Entry<String, JsonElement> e : map.entrySet()) {
-                String project = e.getValue().getAsJsonObject().get("project_id").getAsString();
-                Path p = unknown.get(e.getKey());
-                if (p != null && packProjects.contains(project)) {
-                    FriendSmpUpdater.LOG.info("[FriendSMP Updater] {} is another version of a pack mod", p.getFileName());
+            Matcher m = Pattern.compile("\"([0-9a-f]{40})\"\\s*:\\s*\\{.*?\"project_id\"\\s*:\\s*\"([^\"]+)\"", Pattern.DOTALL)
+                    .matcher(resp.body());
+            while (m.find()) {
+                Path p = unknown.get(m.group(1));
+                if (p != null && packProjects.contains(m.group(2))) {
+                    LOG.info("[CreateFriendSMP] mods/{} is another copy of a pack mod, removing", p.getFileName());
                     remove(p, pending);
                 }
             }
         } catch (Exception e) {
-            FriendSmpUpdater.LOG.warn("[FriendSMP Updater] Modrinth lookup failed", e);
-        }
-    }
-
-    private static boolean isUpdaterName(String name) {
-        String n = name.toLowerCase(Locale.ROOT);
-        for (String prefix : UPDATER_PREFIXES) if (n.startsWith(prefix)) return true;
-        return false;
-    }
-
-    /** True if this file is the jar we are running from, whatever it was renamed to. */
-    private boolean isOwnJar(Path p) {
-        try {
-            return ownJar != null && Files.isRegularFile(ownJar) && Files.isSameFile(p, ownJar);
-        } catch (IOException e) {
-            return false;
+            LOG.warn("[CreateFriendSMP] Modrinth lookup failed", e);
         }
     }
 
@@ -433,19 +390,19 @@ public final class PackSync {
                 pending.add("DELETE\t" + p.toAbsolutePath());
             }
         }
-        synchronized (result) {
-            result.removed++;
+        synchronized (BootStatus.class) {
+            BootStatus.removed++;
         }
-        FriendSmpUpdater.LOG.info("[FriendSMP Updater] Removed {}", p.getFileName());
+        LOG.info("[CreateFriendSMP] Removed {}", p);
     }
 
-    /** Runs PendingOps in a separate Java process once Minecraft has closed. */
+    /** Runs PendingOps in a separate Java process once the game has closed (Windows file locks). */
     private void scheduleHelper() {
-        if (ownJar == null || !Files.isRegularFile(ownJar)) return;
+        Path ownJar = findOwnJar();
+        if (ownJar == null) return;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
-                // Run from a copy, because our own jar may be one of the files to delete.
-                Path copy = Files.createTempFile("friendsmp-updater-helper", ".jar");
+                Path copy = Files.createTempFile("createfriendsmp-helper", ".jar");
                 Files.copy(ownJar, copy, StandardCopyOption.REPLACE_EXISTING);
                 boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
                 Path java = Path.of(System.getProperty("java.home"), "bin", windows ? "javaw.exe" : "java");
@@ -456,10 +413,25 @@ public final class PackSync {
                 pb.start();
             } catch (Throwable ignored) {
             }
-        }, "FriendSMP updater helper"));
+        }, "CreateFriendSMP helper"));
     }
 
-    // ---------------------------------------------------------------- hashing / http
+    /** Any CreateFriendSMP jar in mods/ contains the helper, so any of them will do. */
+    private Path findOwnJar() {
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(gameDir.resolve("mods"), "*.jar")) {
+            for (Path p : ds) if (isUpdaterName(p.getFileName().toString())) return p;
+        } catch (IOException ignored) {
+        }
+        return null;
+    }
+
+    static boolean isUpdaterName(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        for (String prefix : UPDATER_PREFIXES) if (n.startsWith(prefix)) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------------ hashing / http
 
     private boolean matches(String rel, Path local, String algo, String hash) throws IOException {
         return hash != null && hash.equalsIgnoreCase(hashFile(rel, local, algo));
@@ -468,10 +440,8 @@ public final class PackSync {
     private String hashFile(String rel, Path p, String algo) throws IOException {
         long size = Files.size(p);
         long mtime = Files.getLastModifiedTime(p).toMillis();
-        synchronized (state) {
-            Rec r = state.hashes.get(rel);
-            if (r != null && r.size == size && r.mtime == mtime && algo.equalsIgnoreCase(r.algo)) return r.hash;
-        }
+        Rec r = hashes.get(rel);
+        if (r != null && r.size == size && r.mtime == mtime && algo.equalsIgnoreCase(r.algo)) return r.hash;
         MessageDigest md = digest(algo);
         if (md == null) throw new IOException("unsupported hash " + algo);
         try (InputStream in = Files.newInputStream(p)) {
@@ -479,14 +449,12 @@ public final class PackSync {
             int n;
             while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
         }
-        Rec r = new Rec();
+        r = new Rec();
         r.algo = algo;
         r.hash = HexFormat.of().formatHex(md.digest());
         r.size = size;
         r.mtime = mtime;
-        synchronized (state) {
-            state.hashes.put(rel, r);
-        }
+        hashes.put(rel, r);
         return r.hash;
     }
 
@@ -507,17 +475,17 @@ public final class PackSync {
 
     private static boolean checkHash(byte[] data, String algo, String hash) {
         MessageDigest md = digest(algo);
-        if (md == null) return true; // e.g. murmur2 (CurseForge): cannot check, accept
+        if (md == null) return true;
         return hash != null && hash.equalsIgnoreCase(HexFormat.of().formatHex(md.digest(data)));
     }
 
-    private byte[] getBytes(URI uri, int timeoutSec) throws Exception {
+    private byte[] getBytes(URI uri) throws Exception {
         IOException last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
             try {
                 HttpRequest req = HttpRequest.newBuilder(uri).header("User-Agent", USER_AGENT)
                         .header("Cache-Control", "no-cache")
-                        .timeout(Duration.ofSeconds(timeoutSec)).GET().build();
+                        .timeout(Duration.ofSeconds(30)).GET().build();
                 HttpResponse<byte[]> resp = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
                 if (resp.statusCode() == 200) return resp.body();
                 last = new IOException("HTTP " + resp.statusCode() + " for " + uri);
@@ -562,7 +530,7 @@ public final class PackSync {
         throw last;
     }
 
-    // ---------------------------------------------------------------- helpers
+    // ------------------------------------------------------------------ helpers
 
     private Path resolveSafe(String rel) throws IOException {
         Path p = gameDir.resolve(rel).normalize();
@@ -579,7 +547,7 @@ public final class PackSync {
     }
 
     private Properties loadConfig() throws IOException {
-        Path file = dataDir.resolve("config.properties");
+        Path file = gameDir.resolve("config").resolve("friendsmp-updater").resolve("config.properties");
         Properties p = new Properties();
         if (Files.exists(file)) {
             try (InputStream in = Files.newInputStream(file)) {
@@ -588,39 +556,49 @@ public final class PackSync {
         } else {
             p.setProperty("enabled", "true");
             p.setProperty("pack-url", DEFAULT_PACK_URL);
-            Files.createDirectories(dataDir);
+            Files.createDirectories(file.getParent());
             try (OutputStream os = Files.newOutputStream(file)) {
-                p.store(os, "FriendSMP Updater");
+                p.store(os, "CreateFriendSMP");
             }
         }
         return p;
     }
 
-    private State loadState() {
+    /** state.txt lines: "C" (clean install done), "M<TAB>path", "H<TAB>path<TAB>algo<TAB>hash<TAB>size<TAB>mtime". */
+    private void loadState() {
+        Path f = dataDir.resolve("state.txt");
+        if (!Files.exists(f)) return;
         try {
-            Path f = dataDir.resolve("state.json");
-            if (Files.exists(f)) {
-                State s = GSON.fromJson(Files.readString(f), State.class);
-                if (s != null) {
-                    if (s.managed == null) s.managed = new HashSet<>();
-                    if (s.hashes == null) s.hashes = new HashMap<>();
-                    return s;
+            for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                String[] p = line.split("\t");
+                if (p[0].equals("C")) cleanDone = true;
+                else if (p[0].equals("M") && p.length == 2) managed.add(p[1]);
+                else if (p[0].equals("H") && p.length == 6) {
+                    Rec r = new Rec();
+                    r.algo = p[2];
+                    r.hash = p[3];
+                    r.size = Long.parseLong(p[4]);
+                    r.mtime = Long.parseLong(p[5]);
+                    hashes.put(p[1], r);
                 }
             }
         } catch (Exception e) {
-            FriendSmpUpdater.LOG.warn("[FriendSMP Updater] Could not read state.json", e);
+            LOG.warn("[CreateFriendSMP] Could not read state.txt", e);
         }
-        return new State();
     }
 
     private void saveState() {
-        if (state == null) return;
+        List<String> out = new ArrayList<>();
+        if (cleanDone) out.add("C");
+        for (String m : managed) out.add("M\t" + m);
+        for (Map.Entry<String, Rec> e : new HashMap<>(hashes).entrySet()) {
+            Rec r = e.getValue();
+            out.add("H\t" + e.getKey() + "\t" + r.algo + "\t" + r.hash + "\t" + r.size + "\t" + r.mtime);
+        }
         try {
-            synchronized (state) {
-                Files.writeString(dataDir.resolve("state.json"), GSON.toJson(state));
-            }
+            Files.write(dataDir.resolve("state.txt"), out, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            FriendSmpUpdater.LOG.warn("[FriendSMP Updater] Could not save state.json", e);
+            LOG.warn("[CreateFriendSMP] Could not save state.txt", e);
         }
     }
 
@@ -631,10 +609,9 @@ public final class PackSync {
         }
     }
 
-    /** Progress bar on the NeoForge loading screen; silently does nothing if unavailable. */
+    /** Progress bar on the NeoForge loading screen; does nothing if unavailable. */
     static final class Progress {
         private final ProgressMeter meter;
-        private final AtomicInteger count = new AtomicInteger();
 
         private Progress(ProgressMeter meter) {
             this.meter = meter;
@@ -650,7 +627,6 @@ public final class PackSync {
         }
 
         void step() {
-            count.incrementAndGet();
             try {
                 if (meter != null) meter.increment();
             } catch (Throwable ignored) {

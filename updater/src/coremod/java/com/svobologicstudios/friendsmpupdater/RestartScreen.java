@@ -1,17 +1,17 @@
 package com.svobologicstudios.friendsmpupdater;
 
+import com.svobologicstudios.createfriendsmp.boot.BootStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+/** Only shown when CreateFriendSMP updated itself (or Windows kept a file locked). */
 public final class RestartScreen extends Screen {
-    private final PackSync.Result result;
     private final Screen next;
 
-    public RestartScreen(PackSync.Result result, Screen next) {
-        super(Component.literal("Create FriendSMP modpack updated"));
-        this.result = result;
+    public RestartScreen(Screen next) {
+        super(Component.literal("CreateFriendSMP was updated"));
         this.next = next;
     }
 
@@ -29,17 +29,14 @@ public final class RestartScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         int cx = this.width / 2;
-        int y = this.height / 2 - 50;
+        int y = this.height / 2 - 40;
         g.drawCenteredString(this.font, this.title, cx, y, 0xFFAA00);
         y += 20;
         g.drawCenteredString(this.font, Component.literal(
-                result.added + " added, " + result.updated + " updated, " + result.removed + " removed"), cx, y, 0xFFFFFF);
-        y += 14;
-        g.drawCenteredString(this.font, Component.literal(
-                "Please restart Minecraft so the changes take effect."), cx, y, 0xFFFFFF);
-        if (result.error != null) {
+                "Please restart Minecraft once to finish the update."), cx, y, 0xFFFFFF);
+        if (BootStatus.error != null) {
             y += 14;
-            g.drawCenteredString(this.font, Component.literal("Some files failed: " + result.error), cx, y, 0xFF5555);
+            g.drawCenteredString(this.font, Component.literal("Problem: " + BootStatus.error), cx, y, 0xFF5555);
         }
     }
 

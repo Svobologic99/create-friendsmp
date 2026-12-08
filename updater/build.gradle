@@ -12,24 +12,55 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// main    = the locator that runs before mods load (only JDK + FancyModLoader classes)
+// coremod = the normal in-game mod (server list, resource packs, required on the server)
+sourceSets {
+    coremod
+}
+
 neoForge {
     version = project.neo_version
 
     mods {
         friendsmpupdater {
-            sourceSet sourceSets.main
+            modSourceSets = [sourceSets.coremod]
         }
     }
+}
+
+configurations {
+    coremodCompileClasspath.extendsFrom compileClasspath
+}
+
+dependencies {
+    coremodCompileOnly sourceSets.main.output
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-processResources {
+processCoremodResources {
     def props = [version: project.version]
     inputs.properties props
     filesMatching('META-INF/neoforge.mods.toml') {
         expand props
+    }
+}
+
+def coreJar = tasks.register('coreJar', Jar) {
+    archiveClassifier = 'core'
+    from(sourceSets.coremod.output)
+}
+
+jar {
+    from(coreJar) {
+        rename { 'createfriendsmp-core.embedded' }
+    }
+    manifest {
+        attributes(
+                'Automatic-Module-Name': 'createfriendsmp.boot',
+                'Implementation-Version': project.version
+        )
     }
 }

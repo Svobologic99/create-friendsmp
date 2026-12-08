@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.slf4j.Logger;
 
 /**
- * On the client: keeps the modpack up to date (see ClientSetup).
+ * The in-game part of CreateFriendSMP (the pack itself is synced by BootLocator before loading).
  * On both sides: registers a required network channel, so a server with this mod
  * refuses players who don't have it.
  */
@@ -29,7 +29,7 @@ public final class FriendSmpUpdater {
     public FriendSmpUpdater(IEventBus modBus, ModContainer container) {
         modBus.addListener(FriendSmpUpdater::registerPayloads);
         if (FMLEnvironment.dist == Dist.CLIENT) {
-            ClientSetup.init(container);
+            ClientSetup.init();
         }
     }
 

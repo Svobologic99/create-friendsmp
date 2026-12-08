@@ -5,10 +5,10 @@ license = "All Rights Reserved"
 [[mods]]
 modId = "friendsmpupdater"
 version = "${version}"
-displayName = "FriendSMP Updater"
+displayName = "CreateFriendSMP"
 authors = "SvobologicStudios"
 description = '''
-Install only this mod. On every launch it downloads, updates and removes mods so your game matches the Create FriendSMP modpack, and it updates itself too.
+The Create FriendSMP modpack in one mod. Downloads and updates every pack mod from GitHub before the game loads (kept in .createfriendsmp/mods), and is required to join the server.
 '''
 
 [[dependencies.friendsmpupdater]]
