@@ -31,7 +31,7 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git pull --rebase origin main
           python3 updater/add_resourcepacks.py . 2>&1 | tee rp.log
-          python3 updater/add_mods.py . 2>&1 | tee -a rp.log
+          python3 updater/add_mods.py . --check-deps 2>&1 | tee -a rp.log
           if [ -f updater/server-mods.txt ]; then python3 updater/sync_from_server.py . 2>&1 | tee -a rp.log; fi
           git add -A resourcepacks mods index.toml pack.toml
           git commit -m "Sync resource packs and new mods" || echo "nothing changed"

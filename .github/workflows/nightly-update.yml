@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: '30 0 * * *'   # 01:30 (winter) / 02:30 (summer) in Zurich, before the 03:00 server restart
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'updater/add_mods.py'
 
 permissions:
   contents: write
@@ -41,6 +45,8 @@ jobs:
           $PW pin create 2>&1 | tee /tmp/update.log || true
           $PW update --all -y 2>&1 | tee -a /tmp/update.log
           $PW refresh 2>&1 | tee -a /tmp/update.log
+          # Error check: add any required library a mod needs but the pack lacks.
+          python3 updater/add_mods.py . --check-deps 2>&1 | tee -a /tmp/update.log
           git add -A
           git status --short | tee -a /tmp/update.log
           git commit -m "Nightly mod updates" || echo "nothing to update"

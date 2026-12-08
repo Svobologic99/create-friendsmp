@@ -82,6 +82,28 @@ def add(slug_or_id):
 for w in wanted:
     add(w)
 
+# Error check: every pack mod's required Modrinth dependencies must be in the pack too.
+if "--check-deps" in sys.argv:
+    version_ids = []
+    for f in sorted(mods.glob("*.pw.toml")):
+        m = re.search(r'(?m)^version = "([^"]+)"', f.read_text(encoding="utf-8"))
+        if m and "[update.modrinth]" in f.read_text(encoding="utf-8"):
+            version_ids.append(m.group(1))
+    needed = set()
+    for i in range(0, len(version_ids), 50):
+        chunk = version_ids[i:i + 50]
+        for v in api("versions?ids=" + urllib.parse.quote(json.dumps(chunk))):
+            for dep in v.get("dependencies", []):
+                if dep.get("dependency_type") == "required" and dep.get("project_id"):
+                    needed.add(dep["project_id"])
+    missing = sorted(needed - present)
+    if missing:
+        print(f"Dependency check: {len(missing)} required mod(s) missing, adding them")
+    else:
+        print("Dependency check: all required mods are in the pack")
+    for pid in missing:
+        add(pid)
+
 if not new_entries:
     sys.exit(0)
 

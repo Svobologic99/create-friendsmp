@@ -72,6 +72,21 @@ public final class PackSync {
     private final Set<String> managed = ConcurrentHashMap.newKeySet();
     private final Map<String, Rec> hashes = new ConcurrentHashMap<>();
     private boolean cleanDone;
+    /** File names of pack jars that must sit in mods/ itself (they contain early services, e.g. Sodium). */
+    private final Set<String> earlyNames = ConcurrentHashMap.newKeySet();
+    /** True if an early jar was added/changed in mods/ this start: it only loads after a restart. */
+    private volatile boolean earlyChanged;
+
+    /** File names of pack mods marked client-only (Sodium, Iris...). */
+    private final Set<String> clientOnly = ConcurrentHashMap.newKeySet();
+
+    public boolean isClientOnly(String fileName) {
+        return clientOnly.contains(fileName);
+    }
+
+    public boolean earlyChanged() {
+        return earlyChanged;
+    }
     /** True if a jar in mods/ could not be removed yet (Windows lock); then the pack is not loaded this launch. */
     private volatile boolean blockedInMods;
 
@@ -191,6 +206,7 @@ public final class PackSync {
                     dl.done();
                 }
 
+                placeEarlyJars(targets);
                 if (errors.isEmpty()) {
                     removeOld(targets, packProjects, pending);
                 }
@@ -220,8 +236,10 @@ public final class PackSync {
     // ------------------------------------------------------------------ pack reading
 
     /** Pack mods go to .createfriendsmp/mods; the CreateFriendSMP jar itself stays in mods/. */
-    private static String storeFor(String rel) {
-        if (rel.startsWith("mods/") && !isUpdaterName(rel.substring(5))) return STORE + "/" + rel;
+    private String storeFor(String rel) {
+        if (rel.startsWith("mods/") && !isUpdaterName(rel.substring(5)) && !earlyNames.contains(rel.substring(5))) {
+            return STORE + "/" + rel;
+        }
         return rel;
     }
 
@@ -249,6 +267,7 @@ public final class PackSync {
         if (server && side.equalsIgnoreCase("client")) return;
 
         String filename = meta.get("filename");
+        if (filename != null && side.equalsIgnoreCase("client")) clientOnly.add(filename);
         String url = meta.get("download.url");
         if (filename == null || url == null) throw new IOException("metafile has no filename/url");
         String dir = rel.contains("/") ? rel.substring(0, rel.lastIndexOf('/') + 1) : "";
@@ -294,13 +313,62 @@ public final class PackSync {
         managed.add(t.store());
         hashes.remove(t.store());
         if (!t.store().startsWith(STORE + "/") && t.store().startsWith("mods/")) {
-            BootStatus.restartNeeded = true; // our own jar changed: new code runs next start
+            BootStatus.restartNeeded = true; // our own jar or an early jar changed: loads next start
+            if (!isUpdaterName(t.store().substring(5))) earlyChanged = true;
         }
         synchronized (BootStatus.class) {
             if (existed) BootStatus.updated++;
             else BootStatus.added++;
         }
         LOG.info("[CreateFriendSMP] {} {}", existed ? "Updated" : "Added", t.store());
+    }
+
+    /**
+     * Jars with early services (ModLauncher / FML services, like Sodium's) are only picked up by NeoForge
+     * from the mods/ folder itself, so they are moved there.
+     */
+    private void placeEarlyJars(Map<String, Target> targets) {
+        for (String key : new ArrayList<>(targets.keySet())) {
+            if (!key.startsWith(STORE + "/mods/")) continue;
+            Path p = gameDir.resolve(key);
+            if (!Files.exists(p) || !isEarlyJar(p)) continue;
+            String name = p.getFileName().toString();
+            String newKey = "mods/" + name;
+            Path dst = gameDir.resolve(newKey);
+            Target t = targets.remove(key);
+            targets.put(newKey, new Target(newKey, t.url(), t.algo(), t.hash(), t.preserve()));
+            earlyNames.add(name);
+            try {
+                if (Files.exists(dst)) {
+                    Files.delete(p);
+                } else {
+                    Files.move(p, dst);
+                    earlyChanged = true;
+                    BootStatus.restartNeeded = true;
+                }
+                managed.remove(key);
+                managed.add(newKey);
+                hashes.remove(key);
+                LOG.info("[CreateFriendSMP] {} loads early, moved it to mods/", name);
+            } catch (IOException e) {
+                errors.add(name + ": could not move to mods/: " + e.getMessage());
+            }
+        }
+    }
+
+    /** True if the jar registers services that NeoForge only reads from jars directly in mods/. */
+    static boolean isEarlyJar(Path p) {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(p.toFile())) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                String n = entries.nextElement().getName();
+                if (n.startsWith("META-INF/services/cpw.mods.") || n.startsWith("META-INF/services/net.neoforged.")) {
+                    return true;
+                }
+            }
+        } catch (IOException ignored) {
+        }
+        return false;
     }
 
     private void removeOld(Map<String, Target> targets, Set<String> packProjects, List<String> pending) {
@@ -593,6 +661,7 @@ public final class PackSync {
             for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
                 String[] p = line.split("\t");
                 if (p[0].equals("C")) cleanDone = true;
+                else if (p[0].equals("E") && p.length == 2) earlyNames.add(p[1]);
                 else if (p[0].equals("M") && p.length == 2) managed.add(p[1]);
                 else if (p[0].equals("H") && p.length == 6) {
                     Rec r = new Rec();
@@ -611,6 +680,7 @@ public final class PackSync {
     private void saveState() {
         List<String> out = new ArrayList<>();
         if (cleanDone) out.add("C");
+        for (String e : earlyNames) out.add("E\t" + e);
         for (String m : managed) out.add("M\t" + m);
         for (Map.Entry<String, Rec> e : new HashMap<>(hashes).entrySet()) {
             Rec r = e.getValue();
