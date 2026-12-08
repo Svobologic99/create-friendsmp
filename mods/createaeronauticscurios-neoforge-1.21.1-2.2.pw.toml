@@ -1,12 +1,13 @@
 name = "Create Aeronautics x Curios API Compat"
-filename = "createaeronauticscurios-neoforge-1.21.1-2.2.jar"
+filename = "createaeronauticscurios-neoforge-1.21.1-2.3.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/XdeUdp2p/versions/mFcxlsvt/createaeronauticscurios-neoforge-1.21.1-2.2.jar"
-hash-format = "sha1"
-hash = "ded927b94810ff89791e1e57bcd20b468bd98a9f"
+url = "https://cdn.modrinth.com/data/XdeUdp2p/versions/vE0e9VSi/createaeronauticscurios-neoforge-1.21.1-2.3.jar"
+hash-format = "sha512"
+hash = "8a95c0fb08e85b9e0696765fcb9c18991bede5567a314711a166ee85f55d9f70e3c66374566cc74de658cf526f1468f3fe6e878033069cf5656a9ff066dbc8e1"
 
+[update]
 [update.modrinth]
 mod-id = "XdeUdp2p"
-version = "mFcxlsvt"
+version = "vE0e9VSi"
