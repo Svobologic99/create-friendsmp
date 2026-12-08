@@ -9,8 +9,6 @@ on:
       - '!updater/add_resourcepacks.py'
       - '!updater/mods-to-add.txt'
       - '!updater/add_mods.py'
-      - '!updater/server-mods.txt'
-      - '!updater/sync_from_server.py'
       - '.github/workflows/build-updater.yml'
   workflow_dispatch:
 
@@ -18,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: pack-index
+  group: build-updater
   cancel-in-progress: false
 
 jobs:
@@ -49,12 +47,19 @@ jobs:
       - name: Put the jar into the modpack
         shell: bash
         run: |
-          git pull --rebase origin main
           JAR=$(ls updater/build/libs/CreateFriendSMP-*.jar | grep -v -e '-sources' -e '-core' | head -1)
-          python3 updater/publish.py . "$JAR"
-          git add -A mods index.toml pack.toml
-          git commit -m "Update FriendSMP Updater jar" || echo "nothing changed"
-          git push
+          cp "$JAR" /tmp/
+          JAR=/tmp/$(basename "$JAR")
+          # Other workflows may push at the same time: retry on top of the newest main.
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 updater/publish.py . "$JAR"
+            git add -A mods index.toml pack.toml
+            git commit -m "Update FriendSMP Updater jar" || { echo "nothing changed"; break; }
+            git push origin HEAD:main && break
+            sleep 15
+          done
 
       - uses: actions/upload-artifact@v4
         with:
