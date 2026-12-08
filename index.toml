@@ -821,5 +821,5 @@ hash = "72d18c7844eaf30c71b2331e4c03ac7b7ae8d75fe7ef29db2dad9e4b00a0f358"
 metafile = true
 
 [[files]]
-file = "mods/CreateFriendSMP-1.1.0.jar"
-hash = "4184bb9a07d5ea7889cccd397095b48422db2c80f94771c0ad84450b0f0835e1"
+file = "mods/CreateFriendSMP-1.2.0.jar"
+hash = "0be958c920ff1e274ef448f17d4f4c8dbdf58ff5b3a6a08873257d254740c542"
