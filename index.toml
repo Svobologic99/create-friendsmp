@@ -36,10 +36,6 @@ hash = "cdac9d70458d9a413dfb8f91f3e51ec5608fef9eba1ae16b72bd4a8d28b67d1e"
 metafile = true
 
 [[files]]
-file = "mods/CreateFriendSMP-2.0.0.jar"
-hash = "90da03e08f899d5b0ce9fc4640c6ef2b92f05570b6996ce301138c5e7a86fef6"
-
-[[files]]
 file = "mods/CreateNumismatics-1.1.0+neoforge-mc1.21.1.pw.toml"
 hash = "2e8875b098c17ca4973e2d1ebf66a036822bbb0a6c555c0d7a9c1cbb240e947c"
 metafile = true
@@ -828,3 +824,7 @@ metafile = true
 file = "resourcepacks/create-sophisticated-backpacks.pw.toml"
 hash = "ba5a5a2006faa71e14e29368fd06b6515c164c231e9988713d236e3c55200f44"
 metafile = true
+
+[[files]]
+file = "mods/CreateFriendSMP-2.1.0.jar"
+hash = "cc064a8e096cdf0a73cddc05ee9fa65985a6eb188ac378925e739927787803a3"
