@@ -5,13 +5,8 @@ name: Nightly mod updates
 # game start; the server gets them when the nightly server task restarts it.
 on:
   schedule:
-    - cron: '30 1 * * *'   # 02:30 in Zurich (winter time), before the 03:00 server restart
+    - cron: '30 0 * * *'   # 01:30 (winter) / 02:30 (summer) in Zurich, before the 03:00 server restart
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/nightly-update.yml'
-      - '.packwizignore'
 
 permissions:
   contents: write
