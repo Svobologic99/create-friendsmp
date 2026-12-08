@@ -791,6 +791,15 @@ hash = "ff3335a542bf77c2a53cc71740512f19c65b99e8a239429216004c1ba226280a"
 metafile = true
 
 [[files]]
+file = "mods/open-parties-and-claims-neoforge-1.21.1-0.33.0.pw.toml"
+hash = "72d18c7844eaf30c71b2331e4c03ac7b7ae8d75fe7ef29db2dad9e4b00a0f358"
+metafile = true
+
+[[files]]
+file = "mods/CreateFriendSMP-1.2.0.jar"
+hash = "0be958c920ff1e274ef448f17d4f4c8dbdf58ff5b3a6a08873257d254740c542"
+
+[[files]]
 file = "resourcepacks/create-sophisticated-storages.pw.toml"
 hash = "fa6b3ee31ea236f7dd2aeb5299383ca648056511f5e202f35833415bc14ae1c0"
 metafile = true
@@ -816,10 +825,6 @@ hash = "ba5a5a2006faa71e14e29368fd06b6515c164c231e9988713d236e3c55200f44"
 metafile = true
 
 [[files]]
-file = "mods/open-parties-and-claims-neoforge-1.21.1-0.33.0.pw.toml"
-hash = "72d18c7844eaf30c71b2331e4c03ac7b7ae8d75fe7ef29db2dad9e4b00a0f358"
+file = "mods/iris-neoforge-1.8.14-beta.1+mc1.21.1.pw.toml"
+hash = "5dd7bc1d1fa636ab4b208e06d32efdb4b6c7ffecc02baa20cf6fbec85f0208a5"
 metafile = true
-
-[[files]]
-file = "mods/CreateFriendSMP-1.2.0.jar"
-hash = "0be958c920ff1e274ef448f17d4f4c8dbdf58ff5b3a6a08873257d254740c542"
