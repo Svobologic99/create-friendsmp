@@ -796,10 +796,6 @@ hash = "72d18c7844eaf30c71b2331e4c03ac7b7ae8d75fe7ef29db2dad9e4b00a0f358"
 metafile = true
 
 [[files]]
-file = "mods/CreateFriendSMP-1.2.0.jar"
-hash = "0be958c920ff1e274ef448f17d4f4c8dbdf58ff5b3a6a08873257d254740c542"
-
-[[files]]
 file = "mods/iris-neoforge-1.8.14-beta.1+mc1.21.1.pw.toml"
 hash = "5dd7bc1d1fa636ab4b208e06d32efdb4b6c7ffecc02baa20cf6fbec85f0208a5"
 metafile = true
@@ -828,3 +824,7 @@ metafile = true
 file = "resourcepacks/create-sophisticated-backpacks.pw.toml"
 hash = "ba5a5a2006faa71e14e29368fd06b6515c164c231e9988713d236e3c55200f44"
 metafile = true
+
+[[files]]
+file = "mods/CreateFriendSMP-1.2.0.jar"
+hash = "e09015638d15ed9da0fa5eb7ea592c1c0d8926cb10e2454ea518ebd80352c0d1"
