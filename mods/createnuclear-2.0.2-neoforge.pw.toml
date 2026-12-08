@@ -1,0 +1,12 @@
+name = "Create Nuclear"
+filename = "createnuclear-2.0.2-neoforge.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/z611fdf7/versions/uTHdAs6t/createnuclear-2.0.2-neoforge.jar"
+hash-format = "sha512"
+hash = "7eaea91831575cc66a87877febe8dc2cd0192b938b3a35bba42cd7a93d6790764b35efbdf6512f8843fd811a63ecbb861b42dee954cd58d8e31071d59eb2d589"
+
+[update.modrinth]
+mod-id = "z611fdf7"
+version = "uTHdAs6t"
