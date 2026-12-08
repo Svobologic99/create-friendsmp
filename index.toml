@@ -501,7 +501,7 @@ metafile = true
 
 [[files]]
 file = "mods/iris-neoforge-1.8.14-beta.1+mc1.21.1.pw.toml"
-hash = "5dd7bc1d1fa636ab4b208e06d32efdb4b6c7ffecc02baa20cf6fbec85f0208a5"
+hash = "f71687d200655cb25cef4f485f08b4a6295cbfaf9406ea6627d44ef32f8fdc3c"
 metafile = true
 
 [[files]]
@@ -651,12 +651,12 @@ metafile = true
 
 [[files]]
 file = "mods/sodium-extra-neoforge-0.9.5+mc1.21.1.pw.toml"
-hash = "876990fce9e96ed07ac9cd1dd2b5722bedb750173e388a7c542b7b872a5768cf"
+hash = "1863341e7bba92bf6ebc187211a1de48b39ce6194e4eba7c5e3b4aa31968bbb4"
 metafile = true
 
 [[files]]
 file = "mods/sodium-neoforge-0.8.13+mc1.21.1.pw.toml"
-hash = "667e1ef8207b861b607761b1b67d6e8e26d907c1212aa1933eccaf7b98697d16"
+hash = "c059f9734ad68740c397109d85587617ed72d200df2b2572048e98393609e65b"
 metafile = true
 
 [[files]]

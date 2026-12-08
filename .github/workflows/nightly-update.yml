@@ -41,6 +41,7 @@ jobs:
           git pull --rebase origin main
           PW=$(go env GOPATH)/bin/packwiz
           # Create is pinned: its addons often need one exact Create version.
+          # Sodium, Sodium Extra and Iris are pinned too: Iris needs one exact Sodium version.
           # Unpin it on purpose (packwiz unpin create) when the addons are ready.
           $PW pin create 2>&1 | tee /tmp/update.log || true
           $PW update --all -y 2>&1 | tee -a /tmp/update.log
