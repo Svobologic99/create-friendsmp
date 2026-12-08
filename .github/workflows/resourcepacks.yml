@@ -27,11 +27,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
           python3 updater/add_resourcepacks.py . 2>&1 | tee rp.log
           python3 updater/add_mods.py . 2>&1 | tee -a rp.log
           git add -A resourcepacks mods index.toml pack.toml
           git commit -m "Sync resource packs and new mods" || echo "nothing changed"
-          git pull --rebase origin main
           git push
       - name: Save log on failure
         if: failure()
