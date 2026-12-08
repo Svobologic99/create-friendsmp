@@ -42,6 +42,15 @@ public class BootLocator implements IModFileCandidateLocator {
             pipeline.addIssue(ModLoadingIssue.warning("CreateFriendSMP could not fully update the modpack: " + BootStatus.error));
         }
 
+        if (sync.blockedInMods()) {
+            // Old jars in mods/ are still locked: loading the pack too would load mods twice.
+            // They are deleted after the game closes; the next start is clean.
+            BootStatus.restartNeeded = true;
+            pipeline.addIssue(ModLoadingIssue.warning(
+                    "CreateFriendSMP finished installing. Please close and restart Minecraft once."));
+            return;
+        }
+
         // The in-game part (server list, resource packs, "required on the server").
         try (InputStream in = BootLocator.class.getResourceAsStream("/createfriendsmp-core.embedded")) {
             if (in != null) {

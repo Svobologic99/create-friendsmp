@@ -1,0 +1,6 @@
+README.md
+updater/
+.github/
+.packwizignore
+build.log
+*.log

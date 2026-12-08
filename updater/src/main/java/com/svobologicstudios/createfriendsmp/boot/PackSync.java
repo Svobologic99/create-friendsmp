@@ -72,6 +72,12 @@ public final class PackSync {
     private final Set<String> managed = ConcurrentHashMap.newKeySet();
     private final Map<String, Rec> hashes = new ConcurrentHashMap<>();
     private boolean cleanDone;
+    /** True if a jar in mods/ could not be removed yet (Windows lock); then the pack is not loaded this launch. */
+    private volatile boolean blockedInMods;
+
+    public boolean blockedInMods() {
+        return blockedInMods;
+    }
 
     public PackSync(Path gameDir, boolean server) {
         this.gameDir = gameDir.toAbsolutePath().normalize();
@@ -342,11 +348,15 @@ public final class PackSync {
                     continue;
                 }
                 try {
-                    unknown.put(hashFile(rel, p, "sha1"), p);
+                    String sha1 = hashFile(rel, p, "sha1");
+                    boolean packFile = targets.values().stream()
+                            .anyMatch(t -> "sha1".equalsIgnoreCase(t.algo()) && sha1.equalsIgnoreCase(t.hash()));
+                    if (packFile) remove(p, pending);
+                    else unknown.put(sha1, p);
                 } catch (IOException ignored) {
                 }
             }
-            if (!server) cleanDone = true;
+            if (!server && !blockedInMods) cleanDone = true;
         } catch (IOException e) {
             errors.add("mods folder: " + e.getMessage());
             return;
@@ -389,6 +399,7 @@ public final class PackSync {
             synchronized (pending) {
                 pending.add("DELETE\t" + p.toAbsolutePath());
             }
+            if (p.toAbsolutePath().getParent().equals(gameDir.resolve("mods")) && isRealMod(p)) blockedInMods = true;
         }
         synchronized (BootStatus.class) {
             BootStatus.removed++;
@@ -425,7 +436,17 @@ public final class PackSync {
         return null;
     }
 
-    static boolean isUpdaterName(String name) {
+    /** True if the jar is a normal mod. New CreateFriendSMP jars are not (their mod part is embedded). */
+    private static boolean isRealMod(Path p) {
+        if (!isUpdaterName(p.getFileName().toString())) return true;
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(p.toFile())) {
+            return zip.getEntry("META-INF/neoforge.mods.toml") != null;
+        } catch (IOException e) {
+            return true;
+        }
+    }
+
+        static boolean isUpdaterName(String name) {
         String n = name.toLowerCase(Locale.ROOT);
         for (String prefix : UPDATER_PREFIXES) if (n.startsWith(prefix)) return true;
         return false;
