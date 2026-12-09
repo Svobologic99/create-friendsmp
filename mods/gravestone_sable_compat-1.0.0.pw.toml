@@ -1,0 +1,13 @@
+name = "Gravestone and Sable Compatibility Patch"
+filename = "gravestone_sable_compat-1.0.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/xJqwA0XO/versions/bdUGV5X8/gravestone_sable_compat-1.0.0.jar"
+hash-format = "sha1"
+hash = "e85ce99d0a777794f7b7e3eb955dd1eea28a8073"
+
+[update]
+[update.modrinth]
+mod-id = "xJqwA0XO"
+version = "bdUGV5X8"
