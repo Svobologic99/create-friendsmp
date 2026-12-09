@@ -300,7 +300,13 @@ public final class PackSync {
         download(t.url(), tmp, t.algo(), t.hash());
         Files.createDirectories(local.getParent());
         boolean existed = Files.exists(local);
+        // On Windows the running CreateFriendSMP jar is locked and can only be deleted after the game
+        // closes. Putting the new jar next to it now would leave two copies in mods/ for one start
+        // ("not a valid mod file" warning), so the new one is moved in after the game closes instead.
+        boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+        boolean selfUpdate = t.store().startsWith("mods/") && isUpdaterName(t.store().substring(5));
         try {
+            if (windows && selfUpdate && findOwnJar() != null) throw new IOException("defer self-update");
             Files.move(tmp, local, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException locked) {
             Path staged = dataDir.resolve("staged").resolve(UUID.randomUUID() + ".part");
