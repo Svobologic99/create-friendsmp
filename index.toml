@@ -40,10 +40,6 @@ hash = "cdac9d70458d9a413dfb8f91f3e51ec5608fef9eba1ae16b72bd4a8d28b67d1e"
 metafile = true
 
 [[files]]
-file = "mods/CreateFriendSMP-2.3.0.jar"
-hash = "951e507fced4aa70c65f50cd428baaf76aef8943ce501e724dcf39f2c5cc1c54"
-
-[[files]]
 file = "mods/CreateNumismatics-1.1.0+neoforge-mc1.21.1.pw.toml"
 hash = "2e8875b098c17ca4973e2d1ebf66a036822bbb0a6c555c0d7a9c1cbb240e947c"
 metafile = true
@@ -842,3 +838,7 @@ metafile = true
 file = "resourcepacks/farcrs-re-create.pw.toml"
 hash = "3976f9b709485c8f41eff5d7446026e3d3fe8258b2df86219139d9ea1eb805c4"
 metafile = true
+
+[[files]]
+file = "mods/CreateFriendSMP-2.3.1.jar"
+hash = "c870909835ca33bf1b793da77e78bf3ab310d98a612f0036591209f7727b19f3"
