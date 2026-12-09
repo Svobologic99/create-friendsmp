@@ -1,0 +1,4 @@
+# Servers CreateFriendSMP adds to every player's multiplayer list (Name|address).
+# Edit this file to add, rename or move a server; remove a line to take it off everyone's list.
+Create FriendSMP|116.202.49.157:50181
+FriendSMP – Test Server|5.9.123.120:50064

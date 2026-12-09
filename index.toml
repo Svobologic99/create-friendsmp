@@ -833,3 +833,7 @@ metafile = true
 file = "mods/loconautics-0.1.4BETA.pw.toml"
 hash = "0ebcdbc61412c4f5af3de810c63081b06f8e837a46651a59be88e9981d6a14d6"
 metafile = true
+
+[[files]]
+file = "config/friendsmp-updater/servers.txt"
+hash = "cd4921b4d8336ac1b85ffdf477f4238d6a17f758215164b9d1dcde5ac113e12b"

@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
@@ -21,6 +23,8 @@ import java.util.Set;
 final class ClientExtras {
     static final String DEFAULT_SERVER_NAME = "Create FriendSMP";
     static final String DEFAULT_SERVER_IP = "116.202.49.157:50181";
+    static final String DEFAULT_TEST_NAME = "FriendSMP – Test Server";
+    static final String DEFAULT_TEST_IP = "5.9.123.120:50064";
 
     private ClientExtras() {}
 
@@ -40,31 +44,75 @@ final class ClientExtras {
         return p;
     }
 
-    /** Adds the FriendSMP server to the multiplayer list, unless it is already there. */
-    static void addServer() {
+    /**
+     * Adds the pack's servers to the multiplayer list. The list comes from the pack on GitHub
+     * (config/friendsmp-updater/servers.txt, one "Name|address" per line), so servers can change
+     * without a new jar. Servers the player added themselves are never touched; a server we added
+     * earlier that is no longer in the list is removed.
+     */
+    static void addServer() throws IOException {
         Properties cfg = config();
         if (!Boolean.parseBoolean(cfg.getProperty("add-server", "true"))) return;
-        String name = cfg.getProperty("server-name", DEFAULT_SERVER_NAME).trim();
-        String ip = cfg.getProperty("server-ip", DEFAULT_SERVER_IP).trim();
-        if (ip.isEmpty()) return;
+
+        Map<String, String> wanted = new LinkedHashMap<>();
+        Path listFile = dataDir().resolve("servers.txt");
+        if (Files.exists(listFile)) {
+            for (String line : Files.readAllLines(listFile, StandardCharsets.UTF_8)) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                int bar = line.indexOf('|');
+                if (bar <= 0) continue;
+                wanted.put(line.substring(0, bar).trim(), line.substring(bar + 1).trim());
+            }
+        }
+        if (wanted.isEmpty()) {
+            wanted.put(DEFAULT_SERVER_NAME, DEFAULT_SERVER_IP);
+            wanted.put(DEFAULT_TEST_NAME, DEFAULT_TEST_IP);
+        }
+
+        Path addedFile = dataDir().resolve("servers-added.txt");
+        Set<String> addedBefore = new LinkedHashSet<>();
+        if (Files.exists(addedFile)) addedBefore.addAll(Files.readAllLines(addedFile, StandardCharsets.UTF_8));
+        addedBefore.add(DEFAULT_SERVER_NAME); // 1.x and 2.0 added this one
 
         ServerList list = new ServerList(Minecraft.getInstance());
         list.load();
-        for (int i = 0; i < list.size(); i++) {
+        boolean changed = false;
+
+        // Remove servers we added earlier that are no longer in the pack.
+        for (int i = list.size() - 1; i >= 0; i--) {
             ServerData d = list.get(i);
-            if (d.ip.equalsIgnoreCase(ip) || d.name.equals(name)) {
-                if (!d.ip.equalsIgnoreCase(ip) && d.name.equals(name)) {
-                    // Our entry, but the address changed: update it.
-                    d.ip = ip;
-                    list.save();
-                    FriendSmpUpdater.LOG.info("[FriendSMP Updater] Updated server list entry to {}", ip);
-                }
-                return;
+            if (addedBefore.contains(d.name) && !wanted.containsKey(d.name)) {
+                list.remove(d);
+                changed = true;
+                FriendSmpUpdater.LOG.info("[CreateFriendSMP] Removed old server {} from the list", d.name);
             }
         }
-        list.add(new ServerData(name, ip, ServerData.Type.OTHER), false);
-        list.save();
-        FriendSmpUpdater.LOG.info("[FriendSMP Updater] Added {} ({}) to the server list", name, ip);
+
+        for (Map.Entry<String, String> e : wanted.entrySet()) {
+            String name = e.getKey();
+            String ip = e.getValue();
+            ServerData found = null;
+            for (int i = 0; i < list.size(); i++) {
+                ServerData d = list.get(i);
+                if (d.name.equals(name) || d.ip.equalsIgnoreCase(ip)) {
+                    found = d;
+                    break;
+                }
+            }
+            if (found == null) {
+                list.add(new ServerData(name, ip, ServerData.Type.OTHER), false);
+                changed = true;
+                FriendSmpUpdater.LOG.info("[CreateFriendSMP] Added {} ({}) to the server list", name, ip);
+            } else if (found.name.equals(name) && !found.ip.equalsIgnoreCase(ip)) {
+                found.ip = ip; // our entry, new address
+                changed = true;
+                FriendSmpUpdater.LOG.info("[CreateFriendSMP] Updated {} to {}", name, ip);
+            }
+        }
+        if (changed) list.save();
+        Files.createDirectories(addedFile.getParent());
+        Files.write(addedFile, wanted.keySet(), StandardCharsets.UTF_8);
     }
 
     /**
