@@ -801,10 +801,6 @@ hash = "ff3335a542bf77c2a53cc71740512f19c65b99e8a239429216004c1ba226280a"
 metafile = true
 
 [[files]]
-file = "mods/CreateFriendSMP-2.2.0.jar"
-hash = "a4eba1d1ce13e21961e8b8aa725ecfbe5f4aa74f99b0e4f59a883a2ce1701f97"
-
-[[files]]
 file = "resourcepacks/create-sophisticated-storages.pw.toml"
 hash = "fa6b3ee31ea236f7dd2aeb5299383ca648056511f5e202f35833415bc14ae1c0"
 metafile = true
@@ -837,3 +833,7 @@ metafile = true
 [[files]]
 file = "config/friendsmp-updater/servers.txt"
 hash = "cd4921b4d8336ac1b85ffdf477f4238d6a17f758215164b9d1dcde5ac113e12b"
+
+[[files]]
+file = "mods/CreateFriendSMP-2.3.0.jar"
+hash = "951e507fced4aa70c65f50cd428baaf76aef8943ce501e724dcf39f2c5cc1c54"
