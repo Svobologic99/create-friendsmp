@@ -5,12 +5,11 @@ name: Nightly mod updates
 # game start; the server gets them when the nightly server task restarts it.
 on:
   schedule:
-    - cron: '30 0 * * *'   # 01:30 (winter) / 02:30 (summer) in Zurich, before the 03:00 server restart
+    # GitHub often starts scheduled runs late (sometimes hours). Several tries in the night,
+    # and the "Only at night" step below skips runs that start too late, so mod updates
+    # always land before the 03:00 server restart (never during the day).
+    - cron: '5,35 22,23,0,1 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'updater/add_mods.py'
 
 permissions:
   contents: write
@@ -23,16 +22,34 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      - name: Only at night (before the 03:00 server restart)
+        if: github.event_name == 'schedule'
+        id: window
+        shell: bash
+        run: |
+          H=$(TZ=Europe/Zurich date +%H); M=$(TZ=Europe/Zurich date +%M)
+          echo "Zurich time: $H:$M"
+          if [ "$((10#$H))" -ge 23 ] || [ "$((10#$H))" -le 1 ] || { [ "$((10#$H))" -eq 2 ] && [ "$((10#$M))" -lt 45 ]; }; then
+            echo "ok=true" >> $GITHUB_OUTPUT
+          else
+            echo "Too late for tonight - the servers restart at 03:00. Skipping; next night tries again."
+            echo "ok=false" >> $GITHUB_OUTPUT
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.window.outputs.ok != 'false'
 
       - uses: actions/setup-go@v5
+        if: steps.window.outputs.ok != 'false'
         with:
           go-version: stable
 
       - name: Install packwiz
+        if: steps.window.outputs.ok != 'false'
         run: go install github.com/packwiz/packwiz@latest
 
       - name: Update mods
+        if: steps.window.outputs.ok != 'false'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
