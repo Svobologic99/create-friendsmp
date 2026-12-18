@@ -1,12 +1,13 @@
 name = "Create: Cardboard Things"
-filename = "createcardboardthings-1.21.1-1.0.2.jar"
+filename = "createcardboardthings-1.21.1-1.0.3a.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/dlPwy4N0/versions/bFj62Y6L/createcardboardthings-1.21.1-1.0.2.jar"
-hash-format = "sha1"
-hash = "0d984ad382c8a9a4bd36e633fdc67c89f3bfdc11"
+url = "https://cdn.modrinth.com/data/dlPwy4N0/versions/WdaNbkWJ/createcardboardthings-1.21.1-1.0.3a.jar"
+hash-format = "sha512"
+hash = "9344114ab927d5338a0e5d22b190e9cf97bdc72fb06518a04f9611df788fa35be20483640c35e01adcfd6bd77d73df3416664685c98730912cafce0cec5e5223"
 
+[update]
 [update.modrinth]
 mod-id = "dlPwy4N0"
-version = "bFj62Y6L"
+version = "WdaNbkWJ"

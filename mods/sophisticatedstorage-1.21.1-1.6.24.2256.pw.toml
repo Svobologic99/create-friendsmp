@@ -1,13 +1,13 @@
 name = "Sophisticated Storage"
-filename = "sophisticatedstorage-1.21.1-1.6.27.2261.jar"
+filename = "sophisticatedstorage-1.21.1-1.6.28.2278.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/hMlaZH8f/versions/FX2sZ99G/sophisticatedstorage-1.21.1-1.6.27.2261.jar"
+url = "https://cdn.modrinth.com/data/hMlaZH8f/versions/lLMzujOC/sophisticatedstorage-1.21.1-1.6.28.2278.jar"
 hash-format = "sha512"
-hash = "13a678439a7069c28af29efbd306015a2fcebf9d51a5d0553bb7f8d2efba6984a05a7334b67544570341da2d0dbc2a03394a83e49c3956d76fcfa7bfb8be91a6"
+hash = "2ae1f13af80ce5805d629dd21aa576563df7a8b99d4baddacab8d31ac4522bbd17b97e4ec61b0e806a81ff9c36c201974cc75d7dd540e121c183f026fd10060d"
 
 [update]
 [update.modrinth]
 mod-id = "hMlaZH8f"
-version = "FX2sZ99G"
+version = "lLMzujOC"
