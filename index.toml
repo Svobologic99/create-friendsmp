@@ -200,7 +200,7 @@ metafile = true
 
 [[files]]
 file = "mods/collective-1.21.1-8.88.pw.toml"
-hash = "9382d12e9a7eb6e28942d8f4c4da8cafbd826a05f4228356dd17e0b6729233f3"
+hash = "8eef8fab893443096c7545526fd1bc600e2984627a06d8e6d2079e081333cdc8"
 metafile = true
 
 [[files]]
@@ -560,7 +560,7 @@ metafile = true
 
 [[files]]
 file = "mods/mezz_config-1.21.1-neoforge-0.7.1-standalone.pw.toml"
-hash = "a09eb54213f40143d6620fdbac4268c6b03d0863f5a6b7e2d794dc52e86de9f8"
+hash = "76b44bb575d7012faf8a8d30cbc5ae141debca8327e536658355ab776451f5c1"
 metafile = true
 
 [[files]]
@@ -685,12 +685,12 @@ metafile = true
 
 [[files]]
 file = "mods/sophisticatedcore-1.21.1-1.5.44.2506.pw.toml"
-hash = "9f55b85749f88c4bc8ea21405812b015278ab61407226b508af63cfeaa026316"
+hash = "6e32501fa398f8b2e410220d8c5a77b71a447a61a0f1eaca593cb7056a33bd2c"
 metafile = true
 
 [[files]]
 file = "mods/sophisticatedstorage-1.21.1-1.6.24.2256.pw.toml"
-hash = "990744d769379c9aaf93197484cf04e6a6592ee17a4f6d4d6e3a5800aa7dd6ac"
+hash = "76cf162916f182e4cf247e713b8054458337ca661886b47ccb470008c8bb1ed6"
 metafile = true
 
 [[files]]
@@ -715,7 +715,7 @@ metafile = true
 
 [[files]]
 file = "mods/supermartijn642corelib-1.1.26b-neoforge-mc1.21.pw.toml"
-hash = "d84887bba620673967c36c1cc0abf8571ca30635ab1d9204cf37e8e513dfb707"
+hash = "f3a3d49eb4990c8f1b51923ab60767439bba6164e03a3dccfd40fe4d37e3c662"
 metafile = true
 
 [[files]]
