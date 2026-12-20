@@ -1,13 +1,13 @@
 name = "Collective"
-filename = "collective-1.21.1-9.3.jar"
+filename = "collective-1.21.1-9.5.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/e0M1UDsY/versions/dWeAHuHP/collective-1.21.1-9.3.jar"
+url = "https://cdn.modrinth.com/data/e0M1UDsY/versions/mxarh29p/collective-1.21.1-9.5.jar"
 hash-format = "sha512"
-hash = "7b644deb3a9f2fc5b927c6273d1a155e71b7bd6844fa47f15faf02e22a9eb4f9e199ed9afb39734cf5a7ec388092efa94b3d9b06f2c1de52e1e7b2824a324c88"
+hash = "9a0f20b4fe7b6f6987a305e3affdd0869c164a70b347149c7d67f33aae399359d6a13a1ff450f9d43a469780143f1c88007e8d277e9d1a3b2f4ec7ee5cbf4552"
 
 [update]
 [update.modrinth]
 mod-id = "e0M1UDsY"
-version = "dWeAHuHP"
+version = "mxarh29p"

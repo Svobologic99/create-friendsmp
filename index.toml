@@ -200,7 +200,7 @@ metafile = true
 
 [[files]]
 file = "mods/collective-1.21.1-8.88.pw.toml"
-hash = "8eef8fab893443096c7545526fd1bc600e2984627a06d8e6d2079e081333cdc8"
+hash = "87ca8367ebf5d193fe05d89d5ca5c7022ac806c41f033daf22d26664b068389e"
 metafile = true
 
 [[files]]
