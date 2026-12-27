@@ -1,13 +1,13 @@
 name = "Veil"
-filename = "veil-neoforge-1.21.1-4.6.0.jar"
+filename = "veil-neoforge-1.21.1-4.6.1.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/3KUWeVhG/versions/MI5M3dWo/veil-neoforge-1.21.1-4.6.0.jar"
+url = "https://cdn.modrinth.com/data/3KUWeVhG/versions/3EpovVRv/veil-neoforge-1.21.1-4.6.1.jar"
 hash-format = "sha512"
-hash = "355a7f793bab840c0296f327b7bd4a4d935e4056d05d3e072cb5ffbae43548718cd7d7fc54bba76c4410acd6d6d877a9ab6b814e717fd540f666738c50c9fd75"
+hash = "73643c2dca339cad1fd7c5ba37363706dbd3db55bbb0b1eb2f0403a466398905c64ddee03d00f1c6916fe5890e267982f5240f171dccac87ab31b4027eea168b"
 
 [update]
 [update.modrinth]
 mod-id = "3KUWeVhG"
-version = "MI5M3dWo"
+version = "3EpovVRv"

@@ -1,13 +1,13 @@
 name = "Sophisticated Storage Create Integration"
-filename = "sophisticatedstoragecreateintegration-1.21.1-0.1.25.260.jar"
+filename = "sophisticatedstoragecreateintegration-1.21.1-0.1.26.279.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/MJ0hdevs/versions/5zj70a5y/sophisticatedstoragecreateintegration-1.21.1-0.1.25.260.jar"
+url = "https://cdn.modrinth.com/data/MJ0hdevs/versions/xNvopRCR/sophisticatedstoragecreateintegration-1.21.1-0.1.26.279.jar"
 hash-format = "sha512"
-hash = "2de1f96df8fe99e6406e5f2ebcd46f6e1a7128d598927f82c216f051c7c4188c5557d2ccb359fb9d09f2f9c34fe5bf2bd466c8aacd96a6b4ef2a8aa4df6cd735"
+hash = "2674e4b2ac599ad972dc3bdb7cde275d38fbb9c0058b43b086a3176b211f0083b03fdca9ffae897060e1e7296f4cf3a00002ca64d6d49da15dc1a114d469352e"
 
 [update]
 [update.modrinth]
 mod-id = "MJ0hdevs"
-version = "5zj70a5y"
+version = "xNvopRCR"
