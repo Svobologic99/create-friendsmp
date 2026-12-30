@@ -645,7 +645,7 @@ metafile = true
 
 [[files]]
 file = "mods/sable-neoforge-1.21.1-2.0.6.pw.toml"
-hash = "00838cfa74376ea3a0cf52292d541f6a03f782ed0c2391211b3275a19984566d"
+hash = "fc0210472f4f21f9d54c97bf126eb20f85639f63f6f5d16da68fe6857ecabcf0"
 metafile = true
 
 [[files]]
@@ -775,7 +775,7 @@ metafile = true
 
 [[files]]
 file = "mods/veil-neoforge-1.21.1-4.5.2.pw.toml"
-hash = "7fb5f8149c7ab85b75ad11ead93b843a47d029d58382598323a29ae0ed29a452"
+hash = "a5db107d211b5ffe56d23cb4875a609ea387cf11605d99cc073e655cacbb9a0f"
 metafile = true
 
 [[files]]
