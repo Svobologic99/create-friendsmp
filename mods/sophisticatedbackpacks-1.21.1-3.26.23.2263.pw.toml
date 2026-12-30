@@ -1,13 +1,13 @@
 name = "Sophisticated Backpacks"
-filename = "sophisticatedbackpacks-1.21.1-3.26.27.2292.jar"
+filename = "sophisticatedbackpacks-1.21.1-3.26.30.2324.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/TyCTlI4b/versions/vhkbiwCN/sophisticatedbackpacks-1.21.1-3.26.27.2292.jar"
+url = "https://cdn.modrinth.com/data/TyCTlI4b/versions/xzuJatcv/sophisticatedbackpacks-1.21.1-3.26.30.2324.jar"
 hash-format = "sha512"
-hash = "cfeccf7af77b0fa6143d7f6371e22f4eb0901d5b05e774bc59e31ffc2ab2463e392d685ee7d3b857bd546916f51b7a065152b4bb1c7420d8ec1a9935e7cc0afc"
+hash = "57e53f93e551346b84ad7b06d9f0b2841b222030e84f895a4c30dbbf23edd4c36b3720eaece8605c8cbb65bddd997368618d86f2ce5ea257881c75b14a539df4"
 
 [update]
 [update.modrinth]
 mod-id = "TyCTlI4b"
-version = "vhkbiwCN"
+version = "xzuJatcv"

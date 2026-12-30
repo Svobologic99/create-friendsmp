@@ -1,12 +1,13 @@
 name = "Kotlin for Forge"
-filename = "kotlinforforge-5.13.0-all.jar"
+filename = "kotlinforforge-5.14.0-all.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/ordsPcFz/versions/9ZlVvei8/kotlinforforge-5.13.0-all.jar"
-hash-format = "sha1"
-hash = "b1d5563f4e3db9ec4a4a2b371560aa171d6de237"
+url = "https://cdn.modrinth.com/data/ordsPcFz/versions/v0NdfFtE/kotlinforforge-5.14.0-all.jar"
+hash-format = "sha512"
+hash = "d57d343ec737e4f2eef21a5e06a946b68c5694db4bc379f39e241a153ef134bb1d40c5871a0ba5e6379cde9dc8b5993945092807503fd22a21c9c3036c47f913"
 
+[update]
 [update.modrinth]
 mod-id = "ordsPcFz"
-version = "9ZlVvei8"
+version = "v0NdfFtE"

@@ -1,13 +1,13 @@
 name = "Create: FastSchematicCannon"
-filename = "CreateFastSchematicCannon-2.6.3-neoforge-1.21.1.jar"
+filename = "CreateFastSchematicCannon-2.6.5-neoforge-1.21.1.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/DebMSCVn/versions/tzDRdHwO/CreateFastSchematicCannon-2.6.3-neoforge-1.21.1.jar"
+url = "https://cdn.modrinth.com/data/DebMSCVn/versions/ijjPHGdo/CreateFastSchematicCannon-2.6.5-neoforge-1.21.1.jar"
 hash-format = "sha512"
-hash = "29ec5ac1ff930dc1a90822668baf13a0afdfbad569e76f3df32138d64297da918663c1f6e0d6d3abd4a6eeebc5178b1c7f1c39b0c80d3a1c942e84d27a6ee0b2"
+hash = "32be00acaa90e1dba19ad3c8098d0ccaba7e6ac8ba5cfc4b5494aecf4eafa429894414625819d98403c5b1a152a0a6862f9cc03b48db63aab04f7979170e6b6f"
 
 [update]
 [update.modrinth]
 mod-id = "DebMSCVn"
-version = "tzDRdHwO"
+version = "ijjPHGdo"

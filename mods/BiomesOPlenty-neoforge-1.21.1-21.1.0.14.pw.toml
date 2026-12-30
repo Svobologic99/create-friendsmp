@@ -1,12 +1,13 @@
 name = "Biomes O' Plenty"
-filename = "BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar"
+filename = "BiomesOPlenty-neoforge-1.21.1-21.1.0.15.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/HXF82T3G/versions/BtZKRp69/BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar"
-hash-format = "sha1"
-hash = "294ae397c011980623bf155f9dfce82bb81865a0"
+url = "https://cdn.modrinth.com/data/HXF82T3G/versions/JNZAHK4D/BiomesOPlenty-neoforge-1.21.1-21.1.0.15.jar"
+hash-format = "sha512"
+hash = "50ec460801be7f0eed563a4a858e034dc7f92fea8c4de3cf78c910163efb225c8904c607241f11b119c0fd6f4968e891fa95a650335cc850a6566d80add7c66e"
 
+[update]
 [update.modrinth]
 mod-id = "HXF82T3G"
-version = "BtZKRp69"
+version = "JNZAHK4D"
